@@ -481,8 +481,8 @@ npm run package
 
 CI also regenerates graph data from the actual implementation, compares every
 committed pass with the replay, renders Matplotlib figures, and uploads them.
-CI runs Node 22/24/26 behavioral and controlled HTML script tests, syntax and ZIP
-layout checks, the actual host manifest/package parser, and a real QuickJS
+CI runs Node 22/24/26 (pull requests run Node 24 only; main and release runs all
+three) behavioral and controlled HTML script tests, syntax and ZIP layout checks, the actual host manifest/package parser, and a real QuickJS
 PluginManager fixture with loopback API, feedback writes, reload persistence,
 successful recommendation, abstention and error checks. These are hardware-free
 fixtures; controlled DOM tests do not constitute a browser rendering test.
