@@ -5,7 +5,7 @@ services:
       RESEARCH_METRICS_PORT: 8788
       RESEARCH_METRICS_BIND_HOST: 0.0.0.0
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -20,7 +20,7 @@ services:
     logging:
       driver: "none"
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${RESEARCH_GRAFANA_PASSWORD:?Set a strong Grafana administrator password}
