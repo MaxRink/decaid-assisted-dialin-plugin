@@ -5,7 +5,12 @@ This community plugin provides a small local dial-in assistant. It reads up to
 the most recent comparable marked shot's recorded grinder setting. Open
 `/api/v1/plugins/assisted-dialin.reaplugin/ui` in the Decaid Web API.
 
-It never changes a machine, workflow, profile, or grinder. A recorded setting
+Normal recommendations and feedback never change a machine, workflow, profile,
+or grinder. If the grinder plugin exposes the optional `decaid` adjustment owner
+and the user explicitly confirms **Apply to grinder** on the plugin page, the
+plugin can write that grinder's setting only through Decaid's
+`PUT /api/v1/grinder/setting` route; it never applies a setting automatically,
+starts a grind, or changes the machine, workflow or profile. A recorded setting
 is an intended workflow value, not a verified physical grinder reading. Missing
 historical comparison data causes an abstention; current setup values may be
 entered in plugin settings but never backfill a historical shot. Comparison
@@ -28,7 +33,7 @@ it is dropped on the next save. Feedback is keyed by a host-style shot ID
 (letters, digits and `._:@+~-`, up to 256 characters, starting with a letter or
 digit). At most 500 shots keep feedback; saving feedback for a new shot beyond
 that drops the least recently updated entry (recommendations only scan the 250
-most recent shots). No machine, workflow, profile or grinder command is sent.
+most recent shots). Feedback writes send no machine, workflow, profile or grinder command.
 
 State-changing requests (POST, PUT, PATCH, DELETE) whose browser `Origin` names
 a different host than the one serving the plugin are refused with 403; ports are
