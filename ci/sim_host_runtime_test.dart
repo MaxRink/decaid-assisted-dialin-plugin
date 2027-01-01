@@ -42,6 +42,7 @@ import 'dialin_e64_sim_helper.dart' show E64Sim;
 // Self-contained: Decaid checkouts ship their own test helpers.
 class MemoryStore implements KeyValueStoreService {
   final Map<String, Map<String, Object>> values = {};
+  @override String namespaceIdentity(String namespace) => namespace;
   @override
   Future<void> initialize() async {}
   @override
