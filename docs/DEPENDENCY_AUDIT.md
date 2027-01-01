@@ -1,16 +1,16 @@
 # Dependency audit
 
-What this repository pins today, what the registry says is current, and how each
-pin got there. The point of this file is that a **closed Dependabot pull request
-is not an applied upgrade**: without a record of *why* something was closed, the
-same PR arrives again next week and is closed again. So the 25 closed PR numbers
-are listed here, not just in the pull request that added this file — a PR body
-disappears on merge, this does not.
+What this repository pins today, what the registry said was current at the
+audit, and how each pin got there. The point of the PR history is that a **closed
+Dependabot pull request is not an applied upgrade**: without a record of *why*
+something was closed, the same PR arrives again next week and is closed again.
+The 25 closed PR numbers below are the 2026-11-26 audit record, not a live list.
 
-Versions were read from the registries on 2026-11-26: `registry.npmjs.org`,
-`proxy.golang.org`, `hub.docker.com` and the GitHub releases API. This is a
-dated audit snapshot; the later Caddy security refresh is noted below. Nothing
-in the "latest" column is from memory.
+The original audit read versions from `registry.npmjs.org`, `proxy.golang.org`,
+`hub.docker.com` and the GitHub releases API on 2026-11-26. The **Current pins**
+table was refreshed from the checked-in manifests on 2027-01-01 after later
+Dependabot merges; the PR history and test snapshot below remain the dated
+2026-11-26 record. Re-query the registries before upgrading.
 
 ## How to re-check
 
@@ -26,25 +26,25 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 
 ## Current pins
 
-| Where | Dependency | Pinned | Latest stable | Status |
-| --- | --- | --- | --- | --- |
-| `package.json` | `@opentelemetry/sdk-node` | 0.301.2 | 0.301.2 | up to date |
-| `package.json` | `@opentelemetry/exporter-trace-otlp-http` | 0.301.2 | 0.301.2 | up to date |
-| `package.json` | `@opentelemetry/api` | 1.10.0 | 1.10.0 | up to date |
-| `package.json` | `@playwright/test` (dev) | 1.65.1 | 1.65.1 | up to date |
-| `package-lock.json` | `@opentelemetry/core` (transitive) | 3.1.1 | 3.1.1 | up to date |
-| `package-lock.json` | `@opentelemetry/exporter-prometheus` (transitive) | 0.301.2 | 0.301.2 | up to date |
-| `collector/Dockerfile` | `node` base | 26.13.1-alpine3.24 (digest pinned) | 26.13.1-alpine3.24 | up to date |
-| `collector/caddy/Dockerfile` | `golang` builder | 1.27.5-alpine | 1.27.5-alpine | up to date (security refresh) |
-| `collector/caddy/Dockerfile` | `caddy` runtime | 2.11.9-alpine | 2.11.9-alpine | up to date |
-| `collector/caddy/go.mod` | `github.com/caddyserver/caddy/v2` | v2.11.9 | v2.11.9 | up to date |
-| `collector/caddy/go.mod` | `github.com/go-chi/chi/v5` (indirect) | v5.5.0 | v5.5.0 | up to date |
-| `collector/caddy/go.mod` | `github.com/go-jose/go-jose/v4` (indirect) | v4.1.9 | v4.1.9 | up to date |
-| `collector/caddy/go.mod` | `go.opentelemetry.io/otel/sdk` (indirect) | v1.47.0 | v1.47.0 | up to date |
-| `collector/caddy/go.mod` | `go.opentelemetry.io/otel/trace` (indirect) | v1.47.0 | v1.47.0 | up to date |
-| `collector/caddy/go.mod` | `go.opentelemetry.io/otel/sdk/log` (indirect) | v1.47.0 | v1.47.0 | up to date |
-| `collector/compose.monitoring.yaml` | `prom/prometheus` | v3.16.0 | v3.16.0 | up to date |
-| `collector/compose.monitoring.yaml` | `grafana/grafana` | 13.3.2 | 13.3.2 | up to date |
+| Where | Dependency | Pinned now |
+| --- | --- | --- |
+| `package.json` | `@opentelemetry/sdk-node` | 0.303.0 |
+| `package.json` | `@opentelemetry/exporter-trace-otlp-http` | 0.303.0 |
+| `package.json` | `@opentelemetry/api` | 1.10.0 |
+| `package.json` | `@playwright/test` (dev) | 1.66.1 |
+| `package-lock.json` | `@opentelemetry/core` (transitive) | 3.2.0 |
+| `package-lock.json` | `@opentelemetry/exporter-prometheus` (transitive) | 0.303.0 |
+| `collector/Dockerfile` | `node` base | 26.15.1-alpine3.24 (digest pinned) |
+| `collector/caddy/Dockerfile` | `golang` builder | 1.27.5-alpine |
+| `collector/caddy/Dockerfile` | `caddy` runtime | 2.11.9-alpine |
+| `collector/caddy/go.mod` | `github.com/caddyserver/caddy/v2` | v2.11.9 |
+| `collector/caddy/go.mod` | `github.com/go-chi/chi/v5` (indirect) | v5.5.0 |
+| `collector/caddy/go.mod` | `github.com/go-jose/go-jose/v4` (indirect) | v4.1.9 |
+| `collector/caddy/go.mod` | `go.opentelemetry.io/otel/sdk` (indirect) | v1.48.0 |
+| `collector/caddy/go.mod` | `go.opentelemetry.io/otel/trace` (indirect) | v1.48.0 |
+| `collector/caddy/go.mod` | `go.opentelemetry.io/otel/sdk/log` (indirect) | v1.48.0 |
+| `collector/compose.monitoring.yaml` | `prom/prometheus` | v3.17.0 |
+| `collector/compose.monitoring.yaml` | `grafana/grafana` | 13.4.0 |
 
 ## The 25 closed-unmerged Dependabot PRs
 
@@ -160,11 +160,12 @@ about *shape*, not version:
    from 1.20.1 to 1.20.2 (CVE-2026-116591), with the other `x/*` modules
    following `go mod tidy`, and re-ran the smoke test and Trivy scan.
 
-2. **The collector base image stays on the digest that was verified.**
-   `collector/Dockerfile` pins `node:26.13.1-alpine3.24` by digest because that
-   digest is the exact base of the deployed image (layer `diff_id`s match). A
-   tag-only bump without a digest is a different image, so a tag-only suggestion
-   is only accepted together with the resolved digest.
+2. **The collector base image stays digest-pinned.**
+   At the 2026-11-26 audit the base was `node:26.13.1-alpine3.24`; it is now
+   `node:26.15.1-alpine3.24` (Dependabot #74, commit `8ad2979`), still pinned by
+   digest in `collector/Dockerfile`. The digest is the exact base of the
+   deployed image (layer `diff_id`s match), so a tag-only bump without a digest
+   is a different image and is only accepted together with the resolved digest.
 
 ## Tests
 

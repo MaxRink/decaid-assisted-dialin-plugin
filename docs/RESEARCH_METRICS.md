@@ -87,7 +87,11 @@ docker compose --env-file collector/.env \
 
 Connect to `http://127.0.0.1:3000`, or use SSH local forwarding from your own computer to that loopback port. Sign in as `admin` with your configured password. Grafana disables anonymous access, signup and analytics. Prometheus is accessible only inside its private networks; Grafana queries it through the provisioned datasource. The collector's Caddy/TLS route remains unchanged. Official references: [Prometheus scrape configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) and [Grafana provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/).
 
-Image pins were checked against official releases on 2026-10-13: [Prometheus 3.13.4](https://github.com/prometheus/prometheus/releases/tag/v3.13.4), a security patch in the [3.13 LTS series](https://github.com/prometheus/prometheus/releases/tag/v3.13.0), and [Grafana 12.4.13](https://github.com/grafana/grafana/releases/tag/v12.4.13), the maintained 12.x security patch. Review newer security patches and pin approved digests for your deployment; these example tags are not a perpetual update policy.
+The overlay currently pins the images in
+[`collector/compose.monitoring.yaml`](../collector/compose.monitoring.yaml)
+(Prometheus `v3.17.0` and Grafana `13.4.0`). Review newer security patches and
+pin approved digests for your deployment; the checked-in tags are examples, not
+a perpetual update policy.
 
 Prometheus retains **30 days / 512 MB** of scraped aggregate history in its own volume. Collector retention, corrections, local opt-out or deleting collector files do **not** rewrite previously scraped history. Plan separate monitoring/backup retention and deletion. Grafana has its own settings volume. Stopping the stack preserves these volumes; remove only explicitly identified monitoring volumes when intentionally deleting monitoring history. Do not delete unrelated data or Caddy certificate volumes.
 
@@ -101,4 +105,5 @@ Prometheus retains **30 days / 512 MB** of scraped aggregate history in its own 
 
 The optional monitoring stack stays on private Docker networks; only the explicitly enabled local Grafana overlay publishes a loopback port. Do not expose Prometheus or Grafana publicly. Image tags and successful dashboard smoke tests are not security certification.
 
-Current image scans report unresolved HIGH findings: Prometheus 3.13.4 has 10 findings across its two Go binaries; the proposed 3.15.0 upgrade still has eight. Grafana 12.4.13 includes its latest 12.x security fixes but has two findings attributed to its embedded Tempo dependency (CVE-2026-21728 and CVE-2026-28377). These are scanner findings, not demonstrated exploits against this deployment. The supplied stack provisions only Prometheus, with no Tempo service, datasource, credentials or object storage. Follow [monitoring security tracking](https://github.com/MaxRink/decaid-assisted-dialin-plugin/issues/20) for remaining updates. Keep the monitoring overlay disabled where these risks are unacceptable. Re-scan the exact deployment digests and review advisory applicability before enabling it; do not suppress findings merely to obtain a green result.
+Scan the exact deployment digests and review advisory applicability before enabling the stack; do not suppress findings merely to obtain a green result. Historical scan notes for the Caddy/Go build refresh are in
+[`DEPENDENCY_AUDIT.md`](DEPENDENCY_AUDIT.md); that document does not assess the current Prometheus or Grafana images, and its notes must not be assumed current. Follow [monitoring security tracking](https://github.com/MaxRink/decaid-assisted-dialin-plugin/issues/20) for remaining updates, and keep the monitoring overlay disabled where risks are unacceptable.
