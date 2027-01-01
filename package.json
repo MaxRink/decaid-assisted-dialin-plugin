@@ -13,11 +13,11 @@
   },
   "license": "GPL-3.0-or-later",
   "devDependencies": {
-    "@playwright/test": "1.65.1"
+    "@playwright/test": "1.66.1"
   },
   "dependencies": {
     "@opentelemetry/api": "1.10.0",
     "@opentelemetry/exporter-trace-otlp-http": "0.303.0",
-    "@opentelemetry/sdk-node": "0.301.2"
+    "@opentelemetry/sdk-node": "0.303.0"
   }
 }
