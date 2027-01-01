@@ -5,7 +5,14 @@ This community plugin provides a small local dial-in assistant. It reads up to
 the most recent comparable marked shot's recorded grinder setting. Open
 `/api/v1/plugins/assisted-dialin.reaplugin/ui` in the Decaid Web API.
 
-It never changes a machine, workflow, profile, or grinder. A recorded setting
+Normal recommendations and feedback do not change a machine, profile, grinder
+or brew steps; background recommendations are copied into the active workflow's
+`context.extras` as documented below. If the grinder plugin exposes the optional
+`decaid` adjustment owner and the user explicitly selects **Apply to grinder**
+and then **Confirm and set the grinder** on the plugin page, the plugin can set
+that grinder's setting only through Decaid's `PUT /api/v1/grinder/setting` route;
+it never applies a setting automatically, starts a grind, or changes the
+machine, profile or brew steps. A recorded setting
 is an intended workflow value, not a verified physical grinder reading. Missing
 historical comparison data causes an abstention; current setup values may be
 entered in plugin settings but never backfill a historical shot. Comparison
@@ -28,7 +35,7 @@ it is dropped on the next save. Feedback is keyed by a host-style shot ID
 (letters, digits and `._:@+~-`, up to 256 characters, starting with a letter or
 digit). At most 500 shots keep feedback; saving feedback for a new shot beyond
 that drops the least recently updated entry (recommendations only scan the 250
-most recent shots). No machine, workflow, profile or grinder command is sent.
+most recent shots). Feedback writes do not change a machine, profile, grinder or brew steps; saving feedback schedules the background recommendation refresh, which may copy the recommendation into the active workflow's `context.extras` as described below.
 
 State-changing requests (POST, PUT, PATCH, DELETE) whose browser `Origin` names
 a different host than the one serving the plugin are refused with 403; ports are
@@ -196,9 +203,10 @@ When the connected grinder comes from a grinder plugin (the host runtime ID
 `grindSetting` control in Decaid's grinder info (numeric with bounds, or opaque).
 
 - **Owner `decaid`**: a numeric suggestion offers **Apply to grinder** on the
-  page. A second, explicit confirmation is required; the plugin then recomputes
-  the suggestion, refuses if it changed, converts it to the grinder's whole
-  display value and sends it through Decaid's standard
+  page. Choosing it reveals **Confirm and set the grinder**, and only that
+  second, explicit confirmation submits `POST apply-setting`; the plugin then
+  recomputes the suggestion, refuses if it changed, converts it to the grinder's
+  whole display value and sets the grinder through Decaid's standard
   `PUT /api/v1/grinder/setting` route. It never applies anything automatically,
   never calls the grinder plugin to change anything and never starts a grind.
   `POST apply-setting` is accepted only from the plugin page. The suggested and
