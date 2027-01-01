@@ -8,8 +8,9 @@ are listed here, not just in the pull request that added this file — a PR body
 disappears on merge, this does not.
 
 Versions were read from the registries on 2026-11-26: `registry.npmjs.org`,
-`proxy.golang.org`, `hub.docker.com` and the GitHub releases API. Nothing in the
-"latest" column is from memory.
+`proxy.golang.org`, `hub.docker.com` and the GitHub releases API. This is a
+dated audit snapshot; the later Caddy security refresh is noted below. Nothing
+in the "latest" column is from memory.
 
 ## How to re-check
 
@@ -20,7 +21,7 @@ npm view @opentelemetry/sdk-node version
 curl -s https://proxy.golang.org/github.com/caddyserver/caddy/v2/@latest
 # Docker tags: 200 means the tag exists
 curl -s -o /dev/null -w '%{http_code}\n' \
-  https://hub.docker.com/v2/repositories/library/golang/tags/1.27.4-alpine
+  https://hub.docker.com/v2/repositories/library/golang/tags/1.27.5-alpine
 ```
 
 ## Current pins
@@ -34,7 +35,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 | `package-lock.json` | `@opentelemetry/core` (transitive) | 3.1.1 | 3.1.1 | up to date |
 | `package-lock.json` | `@opentelemetry/exporter-prometheus` (transitive) | 0.301.2 | 0.301.2 | up to date |
 | `collector/Dockerfile` | `node` base | 26.13.1-alpine3.24 (digest pinned) | 26.13.1-alpine3.24 | up to date |
-| `collector/caddy/Dockerfile` | `golang` builder | 1.27.4-alpine | 1.27.4-alpine | up to date |
+| `collector/caddy/Dockerfile` | `golang` builder | 1.27.5-alpine | 1.27.5-alpine | up to date (security refresh) |
 | `collector/caddy/Dockerfile` | `caddy` runtime | 2.11.9-alpine | 2.11.9-alpine | up to date |
 | `collector/caddy/go.mod` | `github.com/caddyserver/caddy/v2` | v2.11.9 | v2.11.9 | up to date |
 | `collector/caddy/go.mod` | `github.com/go-chi/chi/v5` (indirect) | v5.5.0 | v5.5.0 | up to date |
@@ -146,14 +147,18 @@ about *shape*, not version:
 1. **Go module bumps are grouped and reviewed as one change.**
    `collector/caddy` is a Caddy *custom build*: `go.mod` locks the module graph
    and the README records that `go.mod`/`go.sum` plus `GOTOOLCHAIN=local` and
-   `-mod=readonly` exist so a build cannot silently change the graph. The
-   registry-current versions of modules Caddy does not itself require
-   (`golang.org/x/net` 0.63.0, `golang.org/x/crypto` 0.59.0,
+   `-mod=readonly` exist so a build cannot silently change the graph. At the
+   audit date, the registry-current versions of modules Caddy does not itself
+   require (`golang.org/x/net` 0.63.0, `golang.org/x/crypto` 0.59.0,
    `google.golang.org/grpc` 1.85.0, `github.com/prometheus/client_golang`
-   1.25.0) are **not** adopted here. They are transitive to Caddy v2.11.9, and
-   moving them changes the binary that the HTTP/2 SETTINGS fix in GO-2026-6611
-   was verified against. They move when Caddy moves, or in a dedicated change
-   that re-runs `ci/caddy-smoke.sh` and the Trivy scan.
+   1.25.0) were **not** adopted wholesale. They are transitive to Caddy
+   v2.11.9, and moving them changes the binary that the HTTP/2 SETTINGS fix in
+   GO-2026-6611 was verified against. They move when Caddy moves, or in a
+   dedicated change that re-runs `ci/caddy-smoke.sh` and the Trivy scan. The
+   later Caddy security refresh did exactly that: it moved `golang.org/x/net`
+   from 0.62.0 to 0.64.0 (CVE-2026-97044) and `github.com/klauspost/compress`
+   from 1.20.1 to 1.20.2 (CVE-2026-116591), with the other `x/*` modules
+   following `go mod tidy`, and re-ran the smoke test and Trivy scan.
 
 2. **The collector base image stays on the digest that was verified.**
    `collector/Dockerfile` pins `node:26.13.1-alpine3.24` by digest because that
@@ -163,12 +168,15 @@ about *shape*, not version:
 
 ## Tests
 
+These results are the 2026-11-26 audit snapshot, except the Caddy smoke note,
+which records the later security refresh.
+
 | Suite | Result | Notes |
 | --- | --- | --- |
-| `npm test` | 431 pass, 0 fail, 0 skipped | |
+| `npm test` | 431 pass, 0 fail, 0 skipped | audit snapshot |
 | `npm run test:telemetry` | 3 pass, 0 fail | the OpenTelemetry regression gate |
 | `npx playwright test` | **420 passed, 0 failed, 8 skipped** of **428** | see below |
-| `ci/caddy-smoke.sh` | PASS | binary reports `go1.27.4` and `chi/v5 v5.5.0` |
+| `ci/caddy-smoke.sh` | PASS | security refresh reports `go1.27.5` and `chi/v5 v5.5.0` |
 | `ci/monitoring-smoke.sh` | PASS | grafana 13.3.2, 25 panel queries populated |
 
 The Playwright suite is 428 tests as counted by `npx playwright test --list`. The
@@ -186,4 +194,4 @@ overstates coverage against a 428-test suite.
 The golang builder and `chi` are compiled into the Caddy binary and grafana is a
 container, so `npm test` and the browser suites cannot observe them. Both smoke
 scripts were run after the change; the Caddy run prints the built binary's `go`
-and `dep` lines, which is where `go1.27.4` and `v5.5.0` above come from.
+and `dep` lines, which is where `go1.27.5` and `v5.5.0` above come from.
