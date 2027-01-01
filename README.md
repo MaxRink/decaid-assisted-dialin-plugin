@@ -47,11 +47,32 @@ itself (see [research sharing](docs/RESEARCH_SHARING.md)).
 
 ## Install and use
 
-Enter this repository URL in Decaid's plugin installer to install the latest
-[GitHub release](https://github.com/MaxRink/decaid-assisted-dialin-plugin/releases).
-For development, a ZIP artifact from a green Actions run is also available. Enable the plugin, run the setup assistant
-(`http://127.0.0.1:8080/api/v1/plugins/assisted-dialin.reaplugin/setup`, or **Set up** on the plugin page),
-and open `http://127.0.0.1:8080/api/v1/plugins/assisted-dialin.reaplugin/ui`.
+In Decaid, open **Settings → Plugins → Install Plugin** and choose one:
+
+- **GitHub Release** (stable): install `MaxRink/decaid-assisted-dialin-plugin`
+  from its latest [GitHub release](https://github.com/MaxRink/decaid-assisted-dialin-plugin/releases).
+- **GitHub Branch** (development): repository
+  `MaxRink/decaid-assisted-dialin-plugin`, branch `main`.
+- **ZIP file**: build `npm run package` and install the archive under `dist/`.
+  A ZIP from a green Actions run works too. Local installs are not tracked for
+  updates; use GitHub Release or Branch for update-aware installs.
+
+The same installs from the Decaid Web API at `http://127.0.0.1:8080`:
+
+```bash
+curl -sS -X POST http://127.0.0.1:8080/api/v1/plugins/install/github-release \
+  -H 'content-type: application/json' \
+  -d '{"repo":"MaxRink/decaid-assisted-dialin-plugin"}'
+
+curl -sS -X POST http://127.0.0.1:8080/api/v1/plugins/install/github-branch \
+  -H 'content-type: application/json' \
+  -d '{"repo":"MaxRink/decaid-assisted-dialin-plugin","branch":"main"}'
+```
+
+Enable the plugin (`assisted-dialin.reaplugin`) in Decaid, then run the setup
+assistant at **Set up** on the plugin page or
+`http://127.0.0.1:8080/api/v1/plugins/assisted-dialin.reaplugin/setup`, and open
+`http://127.0.0.1:8080/api/v1/plugins/assisted-dialin.reaplugin/ui`.
 
 The plugin declares the `notifications` permission. Decaid hosts that reject
 unknown permissions (those from before Decaid's notification center) cannot load
@@ -69,8 +90,10 @@ reloads the plugin). With Decaid's extension protection on, that last write is
 refused and the page says to finish the targets in Decaid. `ui?view=setup` opens
 the same page, and `GET setup?status=1` reports `{needsSetup, missing}`. The
 manifest also declares it as a top-level `setup` surface, which current hosts
-ignore. Internal settings are marked `hidden` (and two `advanced`) so generated
-settings forms show only the targets and the notice switch.
+ignore. Internal settings are marked `hidden` (and two `advanced`) in
+`manifest.json`, but current Decaid builds do not read either flag: the settings
+dialog maps every declared key into one flat form, so those keys are still
+listed there. Use the setup assistant or the settings JSON for them.
 
 Both pages use the shared plugin page kit (MaxRink/streamline-js
 `docs/plugin-ui`, vendored into `plugin.js` with its `vendor.mjs`; CI checks the
@@ -114,7 +137,11 @@ skin server is not serving. Credential-bearing and other-host links are hidden.
 It fetches and analyses the saved shot; current catalog data never silently fills
 historical context.
 
-The optional bean-scale launch parameters only prefill the feedback form:
+The optional bean-scale launch parameters only prefill the feedback form.
+This plugin has no scale transport of its own: scales (including Half Decent
+Scale (HDS), Decent Scale and Skale) are connected by Decaid, and the optional
+bean-scale capture consumes the host device ID and sample that Streamline passes
+in these parameters:
 
 | Parameter | Meaning |
 | --- | --- |
@@ -479,13 +506,31 @@ truncation. Comparability is a filter, not a confidence score or measured result
 
 ## Development
 
+Requires Node 22 LTS, 24 LTS or 26 and Python 3 for the package test. Playwright
+browsers are only needed for the browser suites.
+
 ```sh
 npm ci
+node --check plugin.js
 npm test
-npx playwright install chromium firefox webkit
-npm run test:e2e
+npm run test:telemetry
+python3 -m unittest discover -s test -p package_plugin_test.py
 npm run package
 ```
+
+`npm test` runs `test/*.test.js` (unit, plugin, simulator, collector and
+research-sharing tests); it does not run the collector telemetry test, the
+Python package test or Playwright. The browser suites need browsers installed
+first:
+
+```sh
+npx playwright install chromium firefox webkit   # Linux CI: --with-deps
+npm run test:e2e
+```
+
+`npm run test:e2e` runs every browser project (Chromium, Firefox, WebKit and a
+mobile viewport); `npm run test:sim:e2e` runs only the E64 simulator spec on
+Chromium and mobile.
 
 CI also regenerates graph data from the actual implementation, compares every
 committed pass with the replay, renders Matplotlib figures, and uploads them.
@@ -517,21 +562,42 @@ run starts; set `DIALIN_E2E_OUTPUT_DIR`, `DIALIN_E2E_REPORT_DIR` or
 `npm run test:sim:host` and `npm run test:sim:e2e` use the E64 WS simulator from
 the private research repository (`E64_SIM_ROOT`, default
 `../mahlkoenig-e64ws-local-research`) and the E64 plugin (`E64_PLUGIN_ROOT`,
-default `../decaid-e64ws-plugin`); the host test also needs a Decaid checkout
-(`DECAID_ROOT`, default `$E64_SIM_ROOT/decaid`) whose host supports certificate
-pinning (`tlsPinSha256`). The host test runs the simulator, the unmodified E64
-plugin and this plugin in Decaid's real QuickJS host with the real grinder
-controller and `/api/v1/grinder` handler. The E64 plugin connects over WSS with a
-pinned, freshly generated self-signed certificate and mints its token through the
+default `../decaid-e64ws-plugin`). Check out both repositories and install the
+simulator's Python requirements into a virtualenv:
+
+```sh
+git clone git@github.com:MaxRink/mahlkoenig-e64ws-local-research.git ../mahlkoenig-e64ws-local-research
+git clone https://github.com/MaxRink/decaid-e64ws-plugin.git ../decaid-e64ws-plugin
+python3 -m venv ../mahlkoenig-e64ws-local-research/.venv
+../mahlkoenig-e64ws-local-research/.venv/bin/python -m pip install -r \
+  ../mahlkoenig-e64ws-local-research/tools/requirements.txt
+```
+
+The scripts choose the simulator interpreter in this order: `E64_SIM_PYTHON` if
+set, then `$E64_SIM_ROOT/.venv/bin/python` if present, then `python3`. If you use
+`E64_SIM_PYTHON` instead of the venv, install `tools/requirements.txt` into that
+interpreter. The host test also needs a Decaid checkout (`DECAID_ROOT`, default
+`$E64_SIM_ROOT/decaid`) whose host supports certificate pinning (`tlsPinSha256`)
+and Flutter 3.47.9; its script, `scripts/run-sim-host-test.sh`, copies the test
+files into that checkout only for the run and removes them afterwards.
+
+The host test runs the simulator, the unmodified E64 plugin and this plugin in
+Decaid's real QuickJS host with the real grinder controller and
+`/api/v1/grinder` handler. The E64 plugin connects over WSS with a pinned,
+freshly generated self-signed certificate and mints its token through the
 simulator's REST login. A second scenario replays the sanitized 2026-11-19 grind
 capture from the research repository (Idle → Grind → GbwPostGrind → Idle) and
 checks the live grinding state and the dial recorded with a shot stored after it.
-The browser test shows a simulator-sourced dial on the served page. Both fail when the simulator is
-missing unless `E64_SIM_OPTIONAL=1`. Nothing from the private repository is
-copied here. CI runs them in the `e64-simulator` job with a read-only deploy key
-and reports clearly when that key is unavailable.
+The browser test shows a simulator-sourced dial on the served page. Both fail
+when the simulator or plugin checkout is missing unless `E64_SIM_OPTIONAL=1`
+(allowing `test:sim:host` to exit 0 and the browser spec to skip). Nothing from
+the private repository is copied here. CI runs them in the `e64-simulator` job
+with a read-only deploy key and reports clearly when that key is unavailable.
 
-The CI host contract tracks upstream Decaid `main` (verified against `df177b75` on 2026-10-31).
+The CI host contract tracks upstream Decaid `main` and records the tested commit
+in the job summary, rather than pinning a fixed revision. The local equivalent
+is `sh scripts/run-host-contract-test.sh` with `DECAID_ROOT` pointing at a Decaid
+checkout.
 
 ## Attribution
 
