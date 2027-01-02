@@ -198,10 +198,13 @@ The live dD is used in exactly two places, both labelled:
   shots, in plugin storage (`grinderObservations.v1`): the display value, or the
   exact dD for records made with older E64 plugins (both remain readable). This needs an observation at most 2 minutes old,
   a shot at most 15 minutes old (imports of older shots are ignored) and an
-  E64-family grinder. Decaid does not keep observations with shots, so this
-  record fills a missing historical setting only, labelled
+  E64-family grinder. Decaid does not save live observations in shot records,
+  so this plugin-local record fills a missing historical setting only, labelled
   `grinderSettingSource: "recorded-live-observation"`; the shot's own value and
-  operator confirmations always win.
+  operator confirmations always win. This is a plugin-local observation taken
+  when the shot was stored, not host-attested shot provenance and not proof
+  that the connected grinder prepared that dose. Decaid's saved shot workflow
+  snapshot remains authoritative.
 
 ### Grinder recipe, applying suggestions and the grinder's own GBS
 
@@ -221,7 +224,10 @@ When the connected grinder comes from a grinder plugin (the host runtime ID
   grind log, whose weight and duration are preferred); camelCase and snake_case
   variants are also accepted. Events without a grind UUID (hosts that cannot yet
   download the grind log) are keyed by their completion time, and a grind the
-  log marks unsuccessful is never linked.
+  log marks unsuccessful is never linked. These links are matched by time from
+  the currently connected grinder plugin into plugin storage; they are
+  supplemental plugin-local provenance, not a host-attested record of which
+  grinder prepared the dose. A saved shot workflow snapshot always wins.
 - **Who adjusts the dial**: the grinder plugin's `AdjustmentOwner` setting
   (`off`, `grinder` or `decaid`) from Decaid's plugin settings route, or its
   diagnostics `read=control`. Unknown means read-only.

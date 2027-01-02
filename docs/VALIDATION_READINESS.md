@@ -7,7 +7,7 @@ physical grinder’s calibration or prove that a recommendation improves a drink
 |---|---|---|
 | Plugin packaging and installation | Minimal ZIP, manifest parser and real pinned host runtime in CI | A matching GitHub release with one tested ZIP |
 | Beginner and expert UI | Chromium, Firefox, WebKit and mobile synthetic journeys | Retain the browser matrix on every release |
-| Live grinder observation and provenance display | Read-only opaque observation endpoint is implemented and covered with available/unavailable/stale mock cases; it is kept separate from saved-shot evidence | Immutable shot capture/provenance association remains pending under [#974](https://github.com/decentespresso/decaid/issues/974), followed by round-trip/race tests |
+| Live grinder observation and provenance display | Read-only opaque observation endpoint is implemented and covered with available/unavailable/stale mock cases. Upstream immutable shot capture/provenance [#974](https://github.com/decentespresso/decaid/issues/974) is completed; the plugin reads the saved shot workflow snapshot first and labels plugin-local links separately | Physical trials below; plugin-local save-time links remain supplemental, not host-attested device identity |
 | Streamline navigation and history actions | Native extension URL is available and upstream [PR #100](https://github.com/decentespresso/streamline-js/pull/100) has landed | Retain the browser matrix and verify the installed extension contract on each release |
 | Old shots with incomplete context | Explicit per-shot confirmation or abstention | Owner confirmation of the actual historical facts; never copy today’s setup backwards |
 | Grinder-specific response | Owner-confirmed native units and bounded suggestions | Individual grinder/burr/zero calibration and controlled physical shots |
@@ -57,13 +57,36 @@ and uses owner-confirmed bounds; it does not advertise validated efficacy.
 
 ## Live observation versus immutable shot evidence
 
-The plugin may display the current read-only grinder observation from [#973](https://github.com/decentespresso/decaid/issues/973) when the host reports a validated opaque setting. The value is labelled as live provenance and is never used to rewrite an older shot or converted into micrometres. Immutable association of a measured setting with the shot that produced it remains the separate [#974](https://github.com/decentespresso/decaid/issues/974) work item.
+The plugin may display the current read-only grinder observation from [#973](https://github.com/decentespresso/decaid/issues/973) when the host reports a validated opaque setting. The value is labelled as live provenance and is never used to rewrite an older shot or converted into micrometres.
 
-## When the upstream shot-evidence contract is accepted
+Upstream [#974](https://github.com/decentespresso/decaid/issues/974) is completed: when a shot is stored, Decaid detaches the active workflow into the shot record, including `grinderId`, `grinderModel`, `grinderBurrs`, `grinderSetting`, optional `grinderRpm` and namespaced `extras`. The plugin treats that saved workflow snapshot as the primary grinder record (`grinderSettingSource: "workflow-snapshot"` and the snapshot's `lastGrind`). It reads `grinderRpm` only from the saved workflow, never from a live connection.
 
-Add its adapter in one reviewed change. Test absent/old records, intended versus
-observed values, units and provenance, unavailable/stale device state, explicit
-manual confirmation, same-ID reconnect, changed selected grinder, delayed
-callbacks, calibration changes and export/import round trips. The dose-to-shot
-capture association must follow the accepted contract; querying whichever live
-grinder happens to be connected at shot-save time is not sufficient.
+The plugin also keeps supplemental plugin-local provenance in plugin storage (`grinderObservations.v1`, at most 500 shots): a live setting observed at `shotStored`, and a grind linked by timestamp from the connected grinder plugin's read-only `grind-events`. These are labelled `recorded-live-observation` or `linkedGrind`, are used only to fill missing values on older shots, and are never presented as host-attested proof that the connected grinder prepared the dose. They are bounded, may be absent after reinstall or on another device, and are not part of Decaid's own shot export/import. A shot's own snapshot values and operator confirmations always win.
+
+Existing plugin tests cover available/unavailable/stale observations, snapshot precedence over plugin links, failed-grind rejection, one-grind-per-shot linking, late grind-log refresh, and legacy record restoration (`test/live-grinder.test.js`, `test/grinder-link.test.js`, `test/grinder-instances.test.js`). Export/import and backup/restore of the workflow snapshot, including `grinderRpm` and `extras`, are upstream Decaid acceptance tests; the plugin writes only its namespaced `context.extras` keys and never rewrites stored shots.
+
+## Remaining acceptance work
+
+This checklist mirrors the tracker issue. Only the software parts are testable
+without hardware; the rest are listed so they are not mistaken for validated.
+
+| Item | Status | What is still needed |
+| --- | --- | --- |
+| Upstream immutable shot capture/provenance [#974](https://github.com/decentespresso/decaid/issues/974) and plugin adaptation | Software complete for the plugin: reads the saved workflow snapshot first, plus bounded labelled fallbacks | Upstream Decaid export/import round-trip acceptance; physical trials below |
+| Self-signed TLS trust support [#979](https://github.com/decentespresso/decaid/issues/979) | Upstream proposal, planned for 0.10.0; E64 plugin uses per-instance `certSha256` pinning meanwhile | Upstream host contract and physical-device validation; plugins must not bypass platform certificate validation |
+| Reliable plugin KV acknowledgments and bounded lifecycle handling [#994](https://github.com/decentespresso/decaid/issues/994) | Open upstream; Skale bounds its own waits and fails closed | Upstream host storage contract; an unresolved host KV operation can still block host reload |
+| Stable releases published from validated main | v0.8.4 is published with matching archive | None for this item; keep release archives recorded |
+| Physical grinder/burr/owner-zero trials and profile-specific efficacy checks | **Not performed** | Manual hardware trials following the session below on each individual grinder and burr set |
+| Grinder motor RPM protocol evidence before publishing RPM | **Not established** | Hardware protocol capture or manufacturer evidence; existing fan telemetry is not grinder RPM and live `observedRpm` is display-only |
+| Exact photograph reuse licences before packaging manufacturer images | **Unresolved** for manufacturer photographs | Manual licence verification, attribution and model check; keep using the original offline schematics |
+| Monitoring image advisory applicability before production | Documented and tracked in [#20](https://github.com/MaxRink/decaid-assisted-dialin-plugin/issues/20); residual upstream findings remain | Upstream image rebuilds or an explicitly accepted deployment decision; see [RESEARCH_METRICS.md](RESEARCH_METRICS.md) |
+
+## When the upstream shot-evidence contract changes
+
+If the #974 contract changes, update the plugin adapter in one reviewed change.
+Keep tests for absent/old records, intended versus observed values, units and
+provenance, unavailable/stale device state, explicit manual confirmation,
+same-ID reconnect, changed selected grinder, delayed callbacks, calibration
+changes and export/import round trips. The dose-to-shot capture association
+must follow the accepted contract; querying whichever live grinder happens to be
+connected at shot-save time is not sufficient.
