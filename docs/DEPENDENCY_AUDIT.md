@@ -44,7 +44,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 | `collector/caddy/go.mod` | `go.opentelemetry.io/otel/trace` (indirect) | v1.48.0 |
 | `collector/caddy/go.mod` | `go.opentelemetry.io/otel/sdk/log` (indirect) | v1.48.0 |
 | `collector/compose.monitoring.yaml` | `prom/prometheus` | v3.17.0 |
-| `collector/compose.monitoring.yaml` | `grafana/grafana` | 13.4.0 |
+| `collector/compose.monitoring.yaml` | `grafana/grafana` | 13.4.1 |
 
 ## The 25 closed-unmerged Dependabot PRs
 
@@ -169,8 +169,9 @@ about *shape*, not version:
 
 ## Tests
 
-These results are the 2026-11-26 audit snapshot, except the Caddy smoke note,
-which records the later security refresh.
+These results are the 2026-11-26 audit snapshot, except the Caddy smoke note
+and the monitoring smoke row, which record later refreshes (monitoring smoke
+re-run 2027-01-02 with Grafana 13.4.1).
 
 | Suite | Result | Notes |
 | --- | --- | --- |
@@ -178,7 +179,7 @@ which records the later security refresh.
 | `npm run test:telemetry` | 3 pass, 0 fail | the OpenTelemetry regression gate |
 | `npx playwright test` | **420 passed, 0 failed, 8 skipped** of **428** | see below |
 | `ci/caddy-smoke.sh` | PASS | security refresh reports `go1.27.5` and `chi/v5 v5.5.0` |
-| `ci/monitoring-smoke.sh` | PASS | grafana 13.3.2, 25 panel queries populated |
+| `ci/monitoring-smoke.sh` | PASS | grafana 13.4.1, 25 panel queries populated (2027-01-02) |
 
 The Playwright suite is 428 tests as counted by `npx playwright test --list`. The
 420/8 split is not a defect: the 8 skipped are `e2e/e64-sim.spec.js`, two tests

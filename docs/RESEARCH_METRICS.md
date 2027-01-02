@@ -89,7 +89,7 @@ Connect to `http://127.0.0.1:3000`, or use SSH local forwarding from your own co
 
 The overlay currently pins the images in
 [`collector/compose.monitoring.yaml`](../collector/compose.monitoring.yaml)
-(Prometheus `v3.17.0` and Grafana `13.4.0`). Review newer security patches and
+(Prometheus `v3.17.0` and Grafana `13.4.1`). Review newer security patches and
 pin approved digests for your deployment; the checked-in tags are examples, not
 a perpetual update policy.
 
@@ -105,5 +105,57 @@ Prometheus retains **30 days / 512 MB** of scraped aggregate history in its own 
 
 The optional monitoring stack stays on private Docker networks; only the explicitly enabled local Grafana overlay publishes a loopback port. Do not expose Prometheus or Grafana publicly. Image tags and successful dashboard smoke tests are not security certification.
 
-Scan the exact deployment digests and review advisory applicability before enabling the stack; do not suppress findings merely to obtain a green result. Historical scan notes for the Caddy/Go build refresh are in
-[`DEPENDENCY_AUDIT.md`](DEPENDENCY_AUDIT.md); that document does not assess the current Prometheus or Grafana images, and its notes must not be assumed current. Follow [monitoring security tracking](https://github.com/MaxRink/decaid-assisted-dialin-plugin/issues/20) for remaining updates, and keep the monitoring overlay disabled where risks are unacceptable.
+**Dated scan (2027-01-02).** Trivy 0.77.0 was run against the `linux/arm64`
+images with `--severity HIGH,CRITICAL --ignore-unfixed=false`, reporting all
+findings including those with upstream fixes. The checked-in tags resolved to
+these manifests: `prom/prometheus:v3.17.0`
+`sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c`
+(arm64 `sha256:edf14390f821ce04e6544c7e32624348af1e366f896774009b22ca626f8fc6e7`)
+and `grafana/grafana:13.4.1`
+`sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7`
+(arm64 `sha256:01a790ee1bdd70c45062363f641620926414ad58d3b853b2d853d389ceb446dc`).
+Re-scan the digests actually deployed before enabling the overlay; the tags
+can move, and these results are not a clearance.
+
+| Image | HIGH/CRITICAL rows | Remaining advisories and locations | Upstream fix |
+| --- | ---: | --- | --- |
+| Prometheus v3.17.0 | 12 across `bin/prometheus`, `bin/promtool` | 6 advisories: `CVE-2026-97044` in `golang.org/x/net` 0.63.0 and Go 1.27.4 `net/http`; `CVE-2026-97048`, `CVE-2026-97049`, `CVE-2026-97050`, `CVE-2026-97053` in Go 1.27.4 standard library | `golang.org/x/net` 0.64.0 and Go 1.27.5; the current upstream image has not been rebuilt with them |
+| Grafana 13.4.1 | 98 across the OS layer and 14 bundled datasource plugin binaries | 12 advisories: Alpine `busybox`/`busybox-binsh`/`ssl_client` 1.37.0-r31 (`CVE-2026-124747`, `CVE-2026-140044`, `CVE-2026-38754`) and `libcrypto3`/`libssl3` 3.5.9-r0 (`CVE-2026-107494`, `CVE-2026-124709`); embedded `github.com/grafana/tempo` (`CVE-2026-21728`, `CVE-2026-28377`) in the bundled Tempo datasource plugin; Go 1.27.3/1.27.4 standard library and `golang.org/x/net` 0.62.0/0.63.0 across bundled plugin binaries | Newer Alpine base packages, Tempo `2.10.3`+, x/net 0.64.0 and Go 1.27.5; Grafana 13.4.1 still ships the older builds |
+
+Grafana 13.4.0 scanned 111 HIGH/CRITICAL rows and 13.4.1 scans 98; the same 12
+advisories remain, and the patch-level bump does not clear them. The
+advisories are not blanket-ignored. Applicability for the supplied stack, which
+must be rechecked if the deployment changes:
+
+- **Network boundary:** the base overlay publishes no ports, `monitoring` is an
+  internal Docker network, and only `compose.monitoring-local.yaml` publishes
+  Grafana on `127.0.0.1:3000`. Prometheus is reachable only from Grafana on that
+  private network. There is no inbound path from an untrusted network in the
+  supplied configuration. Do not add a public reverse proxy or publish ports.
+- **Bundled plugin binaries:** only the Prometheus datasource is provisioned.
+  The CloudWatch, Azure Monitor, PostgreSQL, InfluxDB, Jaeger, Loki, MSSQL,
+  MySQL, OpenTSDB, Prometheus, Stackdriver, Tempo, Zipkin and Pyroscope
+  datasource plugins are bundled but have no configured datasource or
+  credentials. A request cannot reach their Go HTTP paths through the supplied
+  provisioning, so the Go/x/net advisories in those binaries are not demonstrably
+  exploitable here; they remain in the image and are not cleared.
+- **Embedded Tempo (`CVE-2026-21728`, `CVE-2026-28377`):** the stack runs no
+  Tempo server, has no Tempo datasource configured and stores no S3
+  credentials. The Tempo datasource plugin is still bundled with Grafana and
+  has no configured datasource; the Tempo status-config endpoint is not exposed
+  by Grafana. The advisories remain unresolved in the image.
+- **Alpine OS packages (`busybox`, `ssl_client`, OpenSSL):** the overlay does
+  not run busybox `httpd`/`wget` or expose OpenSSL QUIC endpoints. The container
+  entrypoint still relies on the Alpine userland, so this is a reduced
+  exposure judgment, not a fix. Rebuild/replace when Grafana publishes a newer
+  base image.
+- **Administrative boundary:** Grafana anonymous access, signup and analytics
+  are disabled and a strong unique password is required; Prometheus admin API
+  is disabled. The local overlay is loopback-only. Keep it disabled where
+  residual findings are unacceptable.
+
+Historical scan notes for the Caddy/Go build refresh are in
+[`DEPENDENCY_AUDIT.md`](DEPENDENCY_AUDIT.md). Follow
+[monitoring security tracking](https://github.com/MaxRink/decaid-assisted-dialin-plugin/issues/20)
+for remaining upstream image updates; do not suppress findings merely to obtain
+a green result.
